@@ -317,6 +317,8 @@ fn run_with_repo(logger: &slog::Logger, config: &Config, repo: &git2::Repository
                 false => current
                     .dest_commit
                     .summary()
+                    .ok()
+                    .flatten()
                     .filter(|&msg| summary_counts[msg] == 1)
                     .unwrap_or(&dest_commit_id),
             };
@@ -748,6 +750,54 @@ mod tests {
             .unwrap()
             .to_string()
             .starts_with("reference 'refs/heads/master' not found"));
+    }
+
+    #[test]
+    fn absorbs_native_reftable_repository() {
+        let (ctx, file_path) = repo_utils::prepare_repo_with_options(
+            git2::RepositoryInitOptions::new()
+                .initial_head("master")
+                .ref_format(git2::RefFormat::Reftable),
+        );
+        let original = ctx.repo.head().unwrap().peel_to_commit().unwrap().id();
+        repo_utils::stage_file_changes(&ctx, &file_path);
+
+        let capturing_logger = log_utils::CapturingLogger::new();
+        run_with_repo(&capturing_logger.logger, &DEFAULT_CONFIG, &ctx.repo).unwrap();
+        assert!(nothing_left_in_index(&ctx.repo).unwrap());
+
+        let reopened = git2::Repository::open(ctx.dir.path()).unwrap();
+        assert_eq!(reopened.refname_to_id("PRE_ABSORB_HEAD").unwrap(), original);
+        assert_eq!(
+            reopened.head().unwrap().name().unwrap(),
+            "refs/heads/master"
+        );
+        assert_eq!(
+            extract_commit_messages(&reopened),
+            vec![
+                "fixup! Initial commit.\n",
+                "fixup! Initial commit.\n",
+                "Initial commit.",
+            ]
+        );
+        assert_eq!(
+            reopened
+                .reflog("HEAD")
+                .unwrap()
+                .get(0)
+                .unwrap()
+                .message()
+                .unwrap(),
+            Some("commit: fixup! Initial commit.")
+        );
+        assert_eq!(
+            reopened
+                .config()
+                .unwrap()
+                .get_string("extensions.refStorage")
+                .unwrap(),
+            "reftable"
+        );
     }
 
     #[test]
@@ -2017,7 +2067,7 @@ lines
         assert_eq!(oids.len(), 3);
 
         let commit = ctx.repo.find_commit(oids[0]).unwrap();
-        let actual_msg = commit.summary().unwrap();
+        let actual_msg = commit.summary().unwrap().unwrap();
         let expected_msg = format!("fixup! {}", oids.last().unwrap());
         assert_eq!(actual_msg, expected_msg);
 
@@ -2097,7 +2147,7 @@ lines
 
         for oid in revwalk {
             let commit = repo.find_commit(oid.unwrap()).unwrap();
-            if let Some(message) = commit.message() {
+            if let Ok(message) = commit.message() {
                 messages.push(message.to_string());
             }
         }

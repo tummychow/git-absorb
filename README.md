@@ -24,6 +24,19 @@ git log # check the auto-generated fixup commits
 git rebase -i --autosquash master
 ```
 
+### Reftable repositories
+
+`git absorb` supports repositories using either the files or reftable reference
+backend. Using `--and-rebase` with a reftable repository requires Git 2.45 or
+newer.
+
+Both reference formats are handled directly by libgit2. This checkout uses
+a pinned revision of upstream `git2-rs` 0.22.0-rc.1 until native reftable
+support is released on crates.io. Building this checkout requires Rust 1.87
+or newer. A compatible system libgit2 is used when available; otherwise,
+the bundled libgit2 2.0.0-rc.1 is built with a C compiler. The original
+repository format is preserved, including when using `--and-rebase`.
+
 ## Installing
 
 The easiest way to install `git absorb` is to download an artifact from the latest [tagged release](https://github.com/tummychow/git-absorb/releases). Artifacts are available for Windows, MacOS, and Linux (built on Ubuntu with statically linked libgit2). If you need a commit that hasn't been released yet, check the [latest CI artifact](https://github.com/tummychow/git-absorb/actions/workflows/build.yml?query=event%3Apush+branch%3Amaster) or file an issue.

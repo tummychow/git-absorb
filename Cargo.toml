@@ -15,7 +15,7 @@ include = [
     "Cargo.*",
     "*.md",
 ]
-rust-version = "1.74.1"
+rust-version = "1.87"
 
 [profile.release]
 lto = true
@@ -25,7 +25,8 @@ name = "git-absorb"
 path = "src/main.rs"
 
 [dependencies.git2]
-version = "0.20"
+git = "https://github.com/rust-lang/git2-rs"
+rev = "b1b97ab3e41fb3bf2dbe62ca1182c331237e5f25"
 default-features = false
 
 [dependencies]

@@ -23,7 +23,7 @@ pub fn working_stack<'repo>(
     logger: &slog::Logger,
 ) -> Result<(Vec<git2::Commit<'repo>>, StackEndReason)> {
     let head = repo.head()?;
-    debug!(logger, "head found"; "head" => head.name());
+    debug!(logger, "head found"; "head" => head.name().ok());
 
     if !head.is_branch() {
         if !force_detach {
@@ -42,7 +42,7 @@ pub fn working_stack<'repo>(
     revwalk.set_sorting(git2::Sort::TOPOLOGICAL)?;
     revwalk.push_head()?;
     revwalk.simplify_first_parent()?;
-    debug!(logger, "head pushed"; "head" => head.name());
+    debug!(logger, "head pushed"; "head" => head.name().ok());
 
     let base_commit = match user_provided_base {
         // https://github.com/rust-lang/rfcs/issues/1815
@@ -58,10 +58,10 @@ pub fn working_stack<'repo>(
     } else {
         for branch in repo.branches(Some(git2::BranchType::Local))? {
             let (branch, _) = branch?;
-            let branch = branch.get().name();
+            let branch = branch.get().name().ok();
 
             match branch {
-                Some(name) if Some(name) != head.name() => {
+                Some(name) if Some(name) != head.name().ok() => {
                     revwalk.hide_ref(name)?;
                     debug!(logger, "branch hidden"; "branch" => branch);
                 }
@@ -149,7 +149,7 @@ where
     for commit in commits {
         let count = ret
             // TODO: unnecessary allocation if key already exists
-            .entry(commit.summary().unwrap_or("").to_owned())
+            .entry(commit.summary().ok().flatten().unwrap_or("").to_owned())
             .or_insert(0);
         *count += 1;
     }

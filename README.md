@@ -78,6 +78,17 @@ Note: `cargo install` does not currently know how to install manpages ([cargo#27
    3. move it to `~/.local/share/man/man1`
 
 
+### Bash completion
+
+Generate and load the Bash completion script:
+
+```bash
+git absorb --gen-completions bash > git-absorb.bash
+source ./git-absorb.bash
+```
+
+This completes `git-absorb` directly and `git absorb` when Git's Bash completion is loaded.
+
 ## Usage
 
 1. `git add` any changes that you want to absorb. By design, `git absorb` will only consider content in the git index (staging area).

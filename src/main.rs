@@ -79,7 +79,24 @@ fn main() {
         let app_name = "git-absorb";
         let mut cmd = Cli::command();
         match shell.as_str() {
-            "bash" => generate(Shell::Bash, &mut cmd, app_name, &mut io::stdout()),
+            "bash" => {
+                let mut stdout = io::stdout().lock();
+                generate(Shell::Bash, &mut cmd, app_name, &mut stdout);
+                stdout
+                    .write_all(
+                        br#"
+# Git's Bash completion delegates external subcommands through _git_<command>.
+_git_absorb() {
+    # Older Git completions expose the subcommand index as c.
+    local command_index=${__git_cmd_idx:-${c:-1}}
+    local -a COMP_WORDS=(git-absorb "${words[@]:command_index+1}")
+    local COMP_CWORD=$((cword - command_index))
+    _git-absorb git-absorb
+}
+"#,
+                    )
+                    .expect("could not write Git subcommand completion");
+            }
             "fish" => generate(Shell::Fish, &mut cmd, app_name, &mut io::stdout()),
             "nushell" => generate(Nushell, &mut cmd, app_name, &mut io::stdout()),
             "zsh" => generate(Shell::Zsh, &mut cmd, app_name, &mut io::stdout()),
